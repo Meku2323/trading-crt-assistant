@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Trading AI Assistant</title>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 750px;
+            width: 100%;
+            background-color: #161b22;
+            padding: 40px;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        h1 { color: #f0f6fc; margin-bottom: 5px; font-size: 28px; }
+        .subtitle { color: #8b949e; margin-bottom: 35px; font-size: 15px; }
+        .upload-box {
+            border: 2px dashed #484f58;
+            padding: 40px 20px;
+            border-radius: 8px;
+            background-color: #0d1117;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            margin-bottom: 25px;
+        }
+        .upload-box:hover { border-color: #58a6ff; }
+        .upload-icon { font-size: 40px; margin-bottom: 10px; }
+        .file-input { display: none; }
+        .btn-submit {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-submit:hover { background-color: #2ea043; }
+        .preview-img { max-width: 100%; max-height: 250px; display: none; margin-top: 15px; border-radius: 6px; border: 1px solid #30363d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Trading AI Assistant</h1>
+        <p class="subtitle">Visual Chart Scanner & CTR Strategy Engine</p>
+        
+        <form action="/predict/" method="POST" enctype="multipart/form-data" id="chart_form">
+            {% csrf_token %}
+            <div class="upload-box" id="drop_zone" onclick="document.getElementById('chart_file').click()">
+                <div class="upload-icon">📊</div>
+                <p style="margin: 5px 0; font-weight: 600;">Click, Drag, or press Ctrl+V to Paste Screenshot</p>
+                <p style="margin: 0; color: #8b949e; font-size: 13px;">Supports TradingView / MT4 Snapshots</p>
+                <input type="file" name="chart_image" id="chart_file" class="file-input" required>
+                <p id="file_name_display" style="color: #58a6ff; font-weight: bold; margin-top: 15px;"></p>
+                <img id="image_preview" class="preview-img" alt="Pasted Image Preview">
+            </div>
+            <button type="submit" class="btn-submit">🔍 Scan Chart & Generate Levels</button>
+        </form>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('chart_file');
+        const display = document.getElementById('file_name_display');
+        const imgPreview = document.getElementById('image_preview');
+
+        // 1. Handle regular file selection when input changes
+        fileInput.addEventListener('change', function(e) {
+            if(this.files && this.files[0]) {
+                showPreview(this.files[0]);
+            }
+        });
+
+        // 2. Handle Paste Event via Ctrl + V clipboard system
+        window.addEventListener('paste', e => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let index in items) {
+                const item = items[index];
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const blob = item.getAsFile();
+                    
+                    // Assign the screenshot file to the form file input
+                    const file = new File([blob], "screenshot_" + Date.now() + ".png", { type: "image/png" });
+                    const container = new DataTransfer();
+                    container.items.add(file);
+                    fileInput.files = container.files;
+                    
+                    showPreview(file);
+                }
+            }
+        });
+
+        function showPreview(file) {
+            display.innerText = "📄 Selected Canvas: " + file.name;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imgPreview.src = e.target.result;
+                imgPreview.style.display = 'inline-block';
+            }
+            reader.readAsDataURL(file);
+        }
+    </script>
+</body>
+</html>
